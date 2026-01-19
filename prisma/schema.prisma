@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CourseLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+model Course {
+  id               String       @id @default(uuid())
+  level            CourseLevel
+  title            String
+  slug             String       @unique
+  description      String       @db.VarChar(300)
+  longDescription  String       @db.Text
+  duration         String       @db.VarChar(50)
+  sessions         Int
+  price            Int
+  schedule         String       @db.VarChar(200)
+  features         String[]
+  curriculum       String[]
+  isActive         Boolean      @default(true)
+  maxStudents      Int          @default(12)
+  currentStudents  Int          @default(0)
+  startDate        DateTime?
+  endDate          DateTime?
+  thumbnailUrl     String?
+  teacherId        String?
+  teacher          Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  enrollments      Enrollment[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([level])
+  @@index([isActive])
+  @@index([slug])
+  @@map("courses")
+}
+
+model Teacher {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  bio       String?  @db.Text
+  avatar    String?
+  isActive  Boolean  @default(true)
+  courses   Course[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("teachers")
+}
+
+model Enrollment {
+  id         String   @id @default(uuid())
+  courseId   String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  studentId  String
+  enrolledAt DateTime @default(now())
+  status     String   @default("active") // active, completed, cancelled
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([courseId, studentId])
+  @@index([studentId])
+  @@map("enrollments")
+}
